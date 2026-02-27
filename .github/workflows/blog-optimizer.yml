@@ -156,15 +156,15 @@ jobs:
       - name: "Preflight: verify optimizer secrets"
         if: ${{ steps.select.outputs.run_this == 'true' }}
         env:
-          PROFESSIONALIZE_API_KEY: ${{ secrets.PROFESSIONALIZE_API_KEY }}
+          PROFESSIONALIZE_API_KEY_OPTIMIZER: ${{ secrets.PROFESSIONALIZE_API_KEY_OPTIMIZER }}
           PROFESSIONALIZE_BASE_URL: ${{ secrets.PROFESSIONALIZE_BASE_URL }}
           PROFESSIONALIZE_LLM_MODEL: ${{ secrets.PROFESSIONALIZE_LLM_MODEL }}
           PROFESSIONALIZE_EMBEDDING_MODEL: ${{ secrets.PROFESSIONALIZE_EMBEDDING_MODEL }}
         run: |
           missing=0
 
-          if [ -z "$PROFESSIONALIZE_API_KEY" ]; then
-            echo "Missing secret: PROFESSIONALIZE_API_KEY"
+          if [ -z "$PROFESSIONALIZE_API_KEY_OPTIMIZER" ]; then
+            echo "Missing secret: PROFESSIONALIZE_API_KEY_OPTIMIZER"
             missing=1
           fi
 
@@ -196,8 +196,39 @@ jobs:
         run: |
           python blog_optimizer_agent.py --brand ${{ matrix.brand }} --sourcepath "${{ github.workspace }}/${{ matrix.path }}"
 
-      - name: Commit optimization logs
+      - name: Commit optimized content back to blog repo
+        id: push_blog
         if: ${{ steps.select.outputs.run_this == 'true' }}
+        env:
+          BLOG_REPOS_TOKEN: ${{ secrets.BLOG_REPOS_TOKEN }}
+        run: |
+          if [ -z "$BLOG_REPOS_TOKEN" ]; then
+            echo "BLOG_REPOS_TOKEN not set; skipping push back to ${GITHUB_REPOSITORY}."
+            echo "push_ok=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          git -C "${{ matrix.path }}" config user.name "optimizer-agent"
+          git -C "${{ matrix.path }}" config user.email "optimizer-agent@users.noreply.github.com"
+          git -C "${{ matrix.path }}" add -A
+
+          if git -C "${{ matrix.path }}" diff --cached --quiet; then
+            echo "No content changes to commit for ${{ matrix.brand }}."
+            echo "push_ok=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          git -C "${{ matrix.path }}" commit -m "Blog Optimization Agent"
+          git -C "${{ matrix.path }}" pull --rebase origin "${{ matrix.default_branch }}"
+          if git -C "${{ matrix.path }}" push origin "HEAD:${{ matrix.default_branch }}"; then
+            echo "push_ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "push_ok=false" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+
+      - name: Commit optimization logs
+        if: ${{ steps.select.outputs.run_this == 'true' && steps.push_blog.outputs.push_ok == 'true' }}
         run: |
           if git status --porcelain logs | grep -q .; then
             git config user.name "Blog Optimizer Agent"
@@ -223,26 +254,3 @@ jobs:
           else
             echo "No log changes detected."
           fi
-
-      - name: Commit optimized content back to blog repo
-        if: ${{ steps.select.outputs.run_this == 'true' }}
-        env:
-          BLOG_REPOS_TOKEN: ${{ secrets.BLOG_REPOS_TOKEN }}
-        run: |
-          if [ -z "$BLOG_REPOS_TOKEN" ]; then
-            echo "BLOG_REPOS_TOKEN not set; skipping push back to ${GITHUB_REPOSITORY}."
-            exit 0
-          fi
-
-          git -C "${{ matrix.path }}" config user.name "optimizer-agent"
-          git -C "${{ matrix.path }}" config user.email "optimizer-agent@users.noreply.github.com"
-          git -C "${{ matrix.path }}" add -A
-
-          if git -C "${{ matrix.path }}" diff --cached --quiet; then
-            echo "No content changes to commit for ${{ matrix.brand }}."
-            exit 0
-          fi
-
-          git -C "${{ matrix.path }}" commit -m "Blog Optimization Agent"
-          git -C "${{ matrix.path }}" pull --rebase origin "${{ matrix.default_branch }}"
-          git -C "${{ matrix.path }}" push origin "HEAD:${{ matrix.default_branch }}"
