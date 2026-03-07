@@ -5,6 +5,9 @@ on:
   #   branches:
   #     - main  # Set a branch to deploy
   # Allows you to run this workflow manually from the Actions tab
+  schedule:
+    - cron: "0 3 * * 1-5" # Runs between 10-11 AM GMT+5 Mon-Fri
+    
   workflow_dispatch:
 
 jobs:
