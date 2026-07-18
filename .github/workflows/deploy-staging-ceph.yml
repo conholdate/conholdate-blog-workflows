@@ -48,12 +48,12 @@ jobs:
       # =================================================
       # BunnyCDN
       # =================================================
-      # - name: Purge BunnyCDN Cache
-      #   run: |
-      #      curl -siG \
-      #       -H "X-Api-Key: ${{ secrets.BUNNY_API_KEY }}" \
-      #       --data-urlencode "url=https://blog-qa.conholdate.cloud" \
-      #       "https://api.dynabic.com/bn/purge?async=true"        
+      - name: Purge BunnyCDN Cache
+        run: |
+          curl -sfiG \
+            -H "X-Api-Key: ${{ secrets.BUNNY_API_KEY }}" \
+            --data-urlencode "url=https://blog-qa.conholdate.com" \
+            "https://api.dynabic.com/bn/purge?async=true"
       
       # =================================================
       
