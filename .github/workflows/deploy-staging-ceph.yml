@@ -49,6 +49,7 @@ jobs:
       # BunnyCDN
       # =================================================
       - name: Purge BunnyCDN Cache
+        continue-on-error: true
         run: |
           curl -sfiG \
             -H "X-Api-Key: ${{ secrets.BUNNY_API_KEY }}" \
