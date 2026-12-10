@@ -115,12 +115,16 @@ jobs:
       # =================================================
       # BunnyCDN
       # =================================================
-      # - name: Purge BunnyCDN Cache
-      #   run: |
-      #      curl -siG \
-      #       -H "X-Api-Key: ${{ secrets.BUNNY_API_KEY }}" \
-      #       --data-urlencode "url=https://blog-qa.conholdate.cloud" \
-      #       "https://api.dynabic.com/bn/purge?async=true"        
+      # (same step as deploy-staging-ceph.yml; -f makes a failed purge visible, continue-on-error keeps the deploy green;
+      # /* purges every page of the host, not only the home page; replaces the CloudFront invalidation of the AWS deploy;
+      # the commented-out step before named blog-qa.conholdate.cloud, another blog's QA host)
+      - name: Purge BunnyCDN Cache
+        continue-on-error: true
+        run: |
+          curl -sfiG \
+            -H "X-Api-Key: ${{ secrets.BUNNY_API_KEY }}" \
+            --data-urlencode "url=https://blog.conholdate.com/*" \
+            "https://api.dynabic.com/bn/purge?async=true"
       
       # =================================================
       
