@@ -88,10 +88,20 @@ jobs:
     
       - name: Sync to Ceph S3
         run: |
+          # Two syncs: aws s3 sync ignores the deployment matchers in config-production.yml (hugo deploy on AWS), so the .txt
+          # files (llms.txt, robots.txt) get their UTF-8 type in a sync of their own. Each sync deletes only the
+          # files its filters cover, so stale pages and stale .txt files are both removed.
           aws s3 sync ./public/ s3://blog-conholdate-com/ \
             --endpoint-url https://s3.dynabic.com \
             --acl public-read \
-            --delete
+            --delete \
+            --exclude "*.txt"
+          aws s3 sync ./public/ s3://blog-conholdate-com/ \
+            --endpoint-url https://s3.dynabic.com \
+            --acl public-read \
+            --delete \
+            --exclude "*" --include "*.txt" \
+            --content-type "text/plain; charset=utf-8"
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.CEPH_S3_LIVE_ACCESS_KEY }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.CEPH_S3_LIVE_SECRET_KEY }}
