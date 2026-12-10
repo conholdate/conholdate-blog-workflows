@@ -73,7 +73,7 @@ jobs:
     runs-on: macos-latest
     steps:
       - name: Checkout blog repo
-        uses: actions/checkout@main
+        uses: actions/checkout@v4
         with:
           repository: conholdate/conholdate-blog
           token: ${{ secrets.REPO_TOKEN }}
